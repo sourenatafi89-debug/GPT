@@ -3,69 +3,111 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>صفحه ثبت‌نام</title>
+  <title>ثبت‌نام آزمایشی | GPT</title>
   <style>
-    body {
-      font-family: Tahoma, Arial, sans-serif;
-      background-color: #f2f2f2;
-      margin: 0;
-      padding: 30px;
-    }
-    .form-box {
-      background-color: white;
-      width: 300px;
-      margin: 30px auto;
-      padding: 20px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-    }
-    h1 {
-      text-align: center;
-      font-size: 22px;
-    }
-    label {
-      display: block;
-      margin-top: 12px;
-    }
-    input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 9px;
-      margin-top: 5px;
-    }
-    button {
-      width: 100%;
-      padding: 10px;
-      margin-top: 18px;
-      background-color: #2878d0;
-      color: white;
-      border: 0;
-      border-radius: 4px;
-      cursor: pointer;
-    }
+    * { box-sizing: border-box; }
+    body { font-family: Tahoma, Arial, sans-serif; background: #f3f5f9; margin: 0; padding: 24px; color: #202938; }
+    .container { max-width: 440px; margin: 30px auto; }
+    .box { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 18px #00000010; margin-bottom: 18px; }
+    h1, h2 { text-align: center; margin-top: 0; }
+    h1 { font-size: 23px; }
+    h2 { font-size: 18px; }
+    label { display: block; margin: 13px 0 6px; }
+    input { width: 100%; padding: 11px; border: 1px solid #ccd3df; border-radius: 7px; font: inherit; }
+    button { width: 100%; padding: 12px; margin-top: 18px; background: #2869c7; color: white; border: 0; border-radius: 7px; font: inherit; cursor: pointer; }
+    .note { font-size: 13px; line-height: 1.9; color: #596579; background: #fff8df; padding: 12px; border-radius: 8px; }
+    #message { text-align: center; margin-top: 12px; color: #176b3a; }
+    .user { border-top: 1px solid #e5e8ee; padding: 10px 0; line-height: 1.8; }
+    .empty { text-align: center; color: #7a8494; }
+    .clear { background: #687386; margin-top: 8px; }
   </style>
 </head>
 <body>
-  <div class="form-box">
-    <h1>فرم ثبت‌نام</h1>
-    <form>
-      <label for="fullname">نام و نام خانوادگی:</label>
-      <input type="text" id="fullname" name="fullname" placeholder="نام خود را وارد کنید" required>
+  <main class="container">
+    <section class="box">
+      <h1>فرم ثبت‌نام آزمایشی</h1>
+      <p class="note">این نسخه فقط برای تمرین است. اطلاعات غیرحساس در حافظه مرورگر همین دستگاه ذخیره می‌شود؛ رمز عبور ذخیره نمی‌شود. برای آزمایش از اطلاعات ساختگی استفاده کن.</p>
+      <form id="signupForm">
+        <label for="fullname">نام و نام خانوادگی</label>
+        <input id="fullname" required maxlength="80" placeholder="مثلاً علی رضایی">
+        <label for="email">ایمیل</label>
+        <input id="email" type="email" required maxlength="120" placeholder="name@example.com">
+        <label for="username">نام کاربری</label>
+        <input id="username" required maxlength="40" placeholder="نام کاربری">
+        <label for="password">رمز عبور (فقط نمایشی)</label>
+        <input id="password" type="password" required minlength="6" placeholder="حداقل ۶ کاراکتر">
+        <button type="submit">ثبت‌نام آزمایشی</button>
+        <p id="message" role="status"></p>
+      </form>
+    </section>
+    <section class="box">
+      <h2>ثبت‌نام‌های این مرورگر</h2>
+      <div id="users" class="empty">هنوز موردی ثبت نشده است.</div>
+      <button id="clearButton" class="clear" type="button">پاک کردن اطلاعات آزمایشی</button>
+    </section>
+  </main>
+  <script>
+    const STORAGE_KEY = "gpt_demo_users";
+    const form = document.getElementById("signupForm");
+    const usersBox = document.getElementById("users");
+    const message = document.getElementById("message");
 
-      <label for="email">ایمیل:</label>
-      <input type="email" id="email" name="email" placeholder="example@mail.com" required>
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
 
-      <label for="phone">شماره تماس:</label>
-      <input type="tel" id="phone" name="phone" placeholder="شماره تماس">
+    function renderUsers() {
+      const users = getUsers();
+      usersBox.replaceChildren();
+      if (!users.length) {
+        usersBox.className = "empty";
+        usersBox.textContent = "هنوز موردی ثبت نشده است.";
+        return;
+      }
+      usersBox.className = "";
+      users.forEach((user, index) => {
+        const item = document.createElement("div");
+        item.className = "user";
+        const line = document.createElement("div");
+        line.textContent = (index + 1) + ". " + user.fullname + " — " + user.username;
+        const email = document.createElement("div");
+        email.textContent = user.email;
+        item.append(line, email);
+        usersBox.append(item);
+      });
+    }
 
-      <label for="username">نام کاربری:</label>
-      <input type="text" id="username" name="username" required>
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const user = {
+        fullname: document.getElementById("fullname").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        username: document.getElementById("username").value.trim()
+      };
+      const users = getUsers();
+      if (users.some(item => item.username.toLowerCase() === user.username.toLowerCase())) {
+        message.textContent = "این نام کاربری قبلاً در این مرورگر ثبت شده است.";
+        return;
+      }
+      users.push(user);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+        message.textContent = "ثبت آزمایشی انجام شد!";
+        form.reset();
+        renderUsers();
+      } catch {
+        message.textContent = "ذخیره‌سازی مرورگر در دسترس نیست.";
+      }
+    });
 
-      <label for="password">رمز عبور:</label>
-      <input type="password" id="password" name="password" required>
+    document.getElementById("clearButton").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      message.textContent = "اطلاعات آزمایشی پاک شد.";
+      renderUsers();
+    });
 
-      <button type="submit">ثبت‌نام</button>
-    </form>
-  </div>
+    renderUsers();
+  </script>
 </body>
 </html>
